@@ -6,8 +6,9 @@ import {createHash} from 'node:crypto';
 import {brotliCompressSync,gzipSync} from 'node:zlib';
 
 const files = {
-  'media/uezy-brand.svg':'image/svg+xml',
+  'media/uezy-brand.png':'image/png',
   'media/uezy-favicon-32.png':'image/png',
+  'media/uezy-favicon-64.png':'image/png',
   'media/uezy-touch-icon.png':'image/png',
   'media/uezy-orb.png':'image/png',
   'index.html':'text/html; charset=utf-8',
