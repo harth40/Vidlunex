@@ -1,0 +1,128 @@
+{
+  "sourceSize": [
+    1254,
+    1254
+  ],
+  "icons": {
+    "search": {
+      "left": 26,
+      "top": 426,
+      "width": 204,
+      "height": 204
+    },
+    "tools": {
+      "left": 274,
+      "top": 432,
+      "width": 207,
+      "height": 196
+    },
+    "star": {
+      "left": 523,
+      "top": 428,
+      "width": 205,
+      "height": 196
+    },
+    "home": {
+      "left": 768,
+      "top": 424,
+      "width": 210,
+      "height": 200
+    },
+    "palette": {
+      "left": 1016,
+      "top": 431,
+      "width": 215,
+      "height": 193
+    },
+    "globe": {
+      "left": 38,
+      "top": 630,
+      "width": 180,
+      "height": 206
+    },
+    "close": {
+      "left": 280,
+      "top": 638,
+      "width": 191,
+      "height": 190
+    },
+    "add": {
+      "left": 530,
+      "top": 639,
+      "width": 187,
+      "height": 189
+    },
+    "tabs": {
+      "left": 771,
+      "top": 650,
+      "width": 200,
+      "height": 164
+    },
+    "more": {
+      "left": 1027,
+      "top": 641,
+      "width": 187,
+      "height": 185
+    },
+    "microphone": {
+      "left": 52,
+      "top": 842,
+      "width": 149,
+      "height": 203
+    },
+    "lock": {
+      "left": 289,
+      "top": 839,
+      "width": 177,
+      "height": 201
+    },
+    "back": {
+      "left": 526,
+      "top": 844,
+      "width": 190,
+      "height": 190
+    },
+    "forward": {
+      "left": 772,
+      "top": 844,
+      "width": 193,
+      "height": 190
+    },
+    "refresh": {
+      "left": 1018,
+      "top": 842,
+      "width": 204,
+      "height": 201
+    },
+    "text": {
+      "left": 12,
+      "top": 1075,
+      "width": 225,
+      "height": 148
+    },
+    "private": {
+      "left": 258,
+      "top": 1064,
+      "width": 242,
+      "height": 166
+    },
+    "download": {
+      "left": 519,
+      "top": 1048,
+      "width": 210,
+      "height": 187
+    },
+    "check": {
+      "left": 768,
+      "top": 1047,
+      "width": 194,
+      "height": 192
+    },
+    "ornament": {
+      "left": 1001,
+      "top": 1059,
+      "width": 236,
+      "height": 170
+    }
+  }
+}

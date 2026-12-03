@@ -2,6 +2,7 @@
 
 // One edition pairs a downloadable wallpaper with the browser theme that uses it.
 const editions = [
+{"art":"teddy-tale","id":"teddy-tale","imageName":"حكاية الدب","themeName":"حكاية الدب","group":"خيال","tone":"light","alt":"دب يقرأ في حديقة كوخ، مع كتان مطرّز وأيقونات زيتونية.","colors":["#e7dec8","#fff4db","#7a8850","#49301a"],"extension":"png","collection":"legends","motif":"stitches","radius":28,"stroke":1.7,"weight":1.75,"words":"حكاية الدب خيال أسطوري ثيم فخم teddy-tale","themeCopy":"دب يقرأ في حديقة كوخ، مع كتان مطرّز وأيقونات زيتونية."},
   {
     art:"orbit", id:"midad", imageName:"مدار زحل", themeName:"مداد", group:"الفضاء", tone:"dark",
     alt:"حلقات كوكب فضي فوق حافة قمر معتم في الفضاء الأزرق", colors:["#0a1425","#13253d","#7195bc","#f1f5ff"],

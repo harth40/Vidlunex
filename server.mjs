@@ -1,34 +1,44 @@
 import {createServer} from 'node:http';
 import editions from './dist/catalog.js';
-import {readFile} from 'node:fs/promises';
+import {readFile,stat,readdir} from 'node:fs/promises';
+import {createReadStream} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {brotliCompressSync,gzipSync} from 'node:zlib';
 
 const files = {
+  'media/uezy-orb.png':'image/png',
   'index.html':'text/html; charset=utf-8',
   'style.css':'text/css; charset=utf-8',
   'app.js':'text/javascript; charset=utf-8',
   'catalog.js':'text/javascript; charset=utf-8',
+  'theme-preview.js':'text/javascript; charset=utf-8',
+  'packs/inventory.json':'application/json; charset=utf-8',
   'fonts/sans.woff':'font/woff',
   'fonts/kufi-bold.woff':'font/woff',
   'fonts/OFL.txt':'text/plain; charset=utf-8'
 };
 const downloads = new Map();
-for (const {art,id} of editions) {
-  files['media/'+art+'.jpg'] = 'image/jpeg';
-  files['media/'+art+'.webp'] = 'image/webp';
-  files['packs/'+id+'.zip'] = 'application/zip';
-  downloads.set('/download/wallpapers/'+art+'.jpg',{path:'/media/'+art+'.jpg',filename:'Vidlunex-'+art+'.jpg'});
+for (const edition of editions) {
+  const {art,id}=edition,ext=edition.extension||'jpg';
+  files['media/'+art+'.'+ext]=ext==='png'?'image/png':'image/jpeg';
+  files['media/'+art+'.webp']='image/webp';
+  files['packs/'+id+'.zip']='application/zip';
+  downloads.set('/download/wallpapers/'+art+'.'+ext,{path:'/media/'+art+'.'+ext,filename:'Vidlunex-'+art+'.'+ext});
   downloads.set('/download/themes/'+id+'.zip',{path:'/packs/'+id+'.zip',filename:'Vidlunex-'+id+'.zip'});
+  if(edition.collection==='legends') {
+    files['media/'+art+'-preview.png']='image/png';
+    for(const name of ['surface.png','bar.png','linen.png','ornament.png']) files['skins/'+id+'/'+name]='image/png';
+    for(const name of await readdir(new URL('./dist/skins/'+id+'/icons/',import.meta.url)))
+      if(/^[a-z-]+\.png$/.test(name)) files['skins/'+id+'/icons/'+name]='image/png';
+  }
 }
-const assets = new Map();
-for (const [name,type] of Object.entries(files)) {
-  const bytes = await readFile(new URL('./dist/'+name,import.meta.url));
-  const etag = 'W/"'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'"';
-  const asset = {type,bytes,etag};
-  if (type.startsWith('text/')) {
-    asset.br = brotliCompressSync(bytes);
-    asset.gzip = gzipSync(bytes);
+const assets=new Map();
+for(const [name,type] of Object.entries(files)) {
+  const url=new URL('./dist/'+name,import.meta.url),info=await stat(url),hash=createHash('sha256');
+  for await(const bytes of createReadStream(url)) hash.update(bytes);
+  const etag='"'+hash.digest('hex')+'"',asset={type,url,size:info.size,etag};
+  if(type.startsWith('text/')||type.includes('json')||type==='image/svg+xml') {
+    asset.bytes=await readFile(url);asset.br=brotliCompressSync(asset.bytes);asset.gzip=gzipSync(asset.bytes);
   }
   assets.set('/'+name,asset);
 }
@@ -76,8 +86,25 @@ const server = createServer({maxHeaderSize:8192},(req,res) => {
     res.writeHead(304,headers);return res.end();
   }
   if (encoding) headers['Content-Encoding']=encoding;
-  res.writeHead(200,{...headers,'Content-Length':bytes.length});
-  res.end(head ? undefined : bytes);
+  const length=bytes?bytes.length:asset.size;
+  const range=req.headers.range;
+  if(!encoding) headers['Accept-Ranges']='bytes';
+  if(range&&!encoding&&(!req.headers['if-range']||req.headers['if-range']===asset.etag)) {
+    const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+    let start=match&&match[1]?Number(match[1]):0;
+    let end=match&&match[2]?Number(match[2]):length-1;
+    if(match&&!match[1]&&match[2]) {start=Math.max(0,length-Number(match[2]));end=length-1;}
+    if(!match||(!match[1]&&!match[2])||start>=length||start>end||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)) return simple(res,416,'Range not satisfiable',{'Content-Range':'bytes */'+length},head);
+    end=Math.min(end,length-1);
+    res.writeHead(206,{...headers,'Content-Range':'bytes '+start+'-'+end+'/'+length,'Content-Length':end-start+1});
+    if(head)return res.end();
+    if(bytes)return res.end(bytes.subarray(start,end+1));
+    return createReadStream(asset.url,{start,end}).on('error',()=>res.destroy()).pipe(res);
+  }
+  res.writeHead(200,{...headers,'Content-Length':length});
+  if(head)return res.end();
+  if(bytes)return res.end(bytes);
+  createReadStream(asset.url).on('error',()=>res.destroy()).pipe(res);
 });
 server.headersTimeout=10000;
 server.requestTimeout=15000;

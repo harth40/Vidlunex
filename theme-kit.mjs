@@ -1,0 +1,5 @@
+export const iconNames=['search','tools','star','home','palette','globe','close','add','tabs','more','microphone','lock','back','forward','refresh','text','private','download','check'];
+export function themeManifest(edition) {
+ const [background,surface,accent,text]=edition.colors;
+ return {format:'vidlunex.theme',version:3,id:edition.id,name:edition.themeName,type:'design-assets',wallpaper:'wallpaper.png',preview:'preview.png',mode:edition.tone,colors:{background,surface,accent,text},materials:{surface:'surface.png',bar:'bar.png',linen:'linen.png',ornament:'ornament.png'},icons:Object.fromEntries(iconNames.map(key=>[key,'icons/'+key+'.png'])),layout:{policy:'preserve-original',positions:'unchanged',sizes:'unchanged',spacing:'unchanged',order:'unchanged'},scaling:{wallpaper:'center-cover',horizontalSurfaces:'three-slice',capWidth:'0.8 * control-height',otherSurfaces:'tile-and-clip',icons:'fit-existing-bounds'},surfaces:['home-search','saved-sites','saved-pages','home-dock','address-bar','web-navigation','tab-search','tab-card','tab-footer','settings','appearance'],installation:'asset-pack',automaticAppImport:false};
+}

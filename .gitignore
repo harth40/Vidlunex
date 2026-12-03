@@ -1,0 +1,4 @@
+dist/packs/
+dist/skins/
+node_modules/
+test-results/

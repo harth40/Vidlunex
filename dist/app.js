@@ -2,7 +2,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const svgNS = "http://www.w3.org/2000/svg";
 const itemById = new Map(appearances.map(item => [item.id, item]));
-const initialCategory = location.hash === "#themes" || (!location.hash && /^\/themes\/?$/.test(location.pathname)) ? "theme" : "wallpaper";
+const initialCategory = location.hash === "#wallpapers" ? "wallpaper" : "theme";
 const state = {category:initialCategory,group:"all",tone:"all",sort:"curated",query:"",savedOnly:false};
 const key = "vidlunex.bookmarks.v1";
 const wide = matchMedia("(min-width:1050px)");
@@ -41,7 +41,7 @@ function picture(item, fullSize = false) {
   const img = element("img", fullSize ? "wall-original" : "tile-image");
   img.decoding = "async";
   img.alt = fullSize ? item.alt : "";
-  img.src = "/media/" + item.art + (fullSize ? ".jpg" : ".webp");
+  img.src = "/media/" + item.art + (fullSize ? "." + (item.extension || "jpg") : ".webp");
   return img;
 }
 function themeColors(node, item) {
@@ -133,7 +133,13 @@ function tile(item, position) {
   const img = picture(item);
   img.loading = position < 4 ? "eager" : "lazy";
   button.append(img);
-  if (isTheme) {
+  if (isTheme && item.collection === "legends") {
+    button.classList.add("legend-tile");
+    const model = element("span","theme-card-preview");
+    model.setAttribute("aria-hidden","true");
+    model.append(uezyThemePreview.phone(item,"home",true));
+    button.append(model,element("span","new-edition","جديد"));
+  } else if (isTheme) {
     const bar = element("span","mini-toolbar");
     themeColors(bar,item);
     bar.setAttribute("aria-hidden","true");
@@ -240,7 +246,21 @@ function openPreview(item,opener) {
   $("#preview-title").textContent = item.name;
   const content = $("#preview-content");
   const download = $("#download");
-  if (isTheme) {
+  if (isTheme && item.collection === "legends") {
+    const assets = element("div","pack-assets");
+    for (const name of ["search","tools","star","home","palette","tabs"]) {
+      const img = element("img"); img.src = "/skins/" + item.id + "/icons/" + name + ".png";
+      img.alt = ""; img.width = 40; img.height = 40; assets.append(img);
+    }
+    const details = element("details","pack-details");
+    details.append(element("summary",null,"محتويات الحزمة وطريقة الاستخدام"),
+      element("p",null,"خلفية أصلية + خامة للواجهة + 19 أيقونة مجسّمة بخلفية شفافة + بيانات الثيم. صورة الخلفية جاهزة للاستخدام؛ تطبيق الحزمة كثيم كامل يحتاج إلى برنامج يدعم استيرادها."));
+    content.replaceChildren(uezyThemePreview.stage(item),element("p","detail-copy",item.themeCopy),assets,
+      element("p","file-info","حزمة ZIP · تصميم يحافظ على توزيع واجهة UEZY"),details);
+    download.href = "/download/themes/" + item.id + ".zip";
+    download.download = "Vidlunex-" + item.id + ".zip";
+    $("#download-label").textContent = "تنزيل حزمة الثيم";
+  } else if (isTheme) {
     const colors = element("div","detail-colors");
     colors.setAttribute("aria-hidden","true");
     colors.append(...item.colors.map(swatch));
@@ -250,16 +270,17 @@ function openPreview(item,opener) {
     $("#download-label").textContent = "تنزيل حزمة الثيم";
   } else {
     const image = picture(item,true);
-    const dimensions = element("p","file-info","JPG");
+    const imageType = (item.extension || "jpg").toUpperCase();
+    const dimensions = element("p","file-info",imageType);
     dimensions.dir = "ltr";
     function showSize() {
-      if (image.naturalWidth) dimensions.textContent = image.naturalWidth + " × " + image.naturalHeight + " · JPG";
+      if (image.naturalWidth) dimensions.textContent = image.naturalWidth + " × " + image.naturalHeight + " · " + imageType;
     }
     image.addEventListener("load",showSize,{once:true});
     content.replaceChildren(image,dimensions);
     showSize();
-    download.href = "/download/wallpapers/" + item.art + ".jpg";
-    download.download = "Vidlunex-" + item.art + ".jpg";
+    download.href = "/download/wallpapers/" + item.art + "." + (item.extension || "jpg");
+    download.download = "Vidlunex-" + item.art + "." + (item.extension || "jpg");
     $("#download-label").textContent = "تنزيل الخلفية";
   }
   updateSaveButton();

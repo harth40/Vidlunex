@@ -28,6 +28,23 @@ button:disabled{cursor:default}
 .intro{padding:22px 0 17px}
 h1{font:700 clamp(1.92rem,6.8vw,3.2rem)/1.55 var(--head);letter-spacing:-.045em}
 .product{display:block;width:max-content;color:#aebad3;font:450 clamp(1.01rem,3vw,1.23rem)/1.4 system-ui,sans-serif;letter-spacing:.025em}
+.collection-intro{color:#b1c2d9;margin-top:12px;font-size:.95rem}
+.legend-tile>.tile-image{opacity:.35;filter:blur(5px);transform:scale(1.08)}
+.theme-card-preview{position:absolute;inset:10px 8px 59px;display:flex;justify-content:center;pointer-events:none}
+.theme-card-preview .uezy-phone{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 5px 10px #0008)}
+.new-edition{position:absolute;top:9px;inset-inline-start:9px;padding:2px 9px;border:1px solid #e5c89c66;border-radius:99px;background:#201b17e8;color:#f7dfb9;font-size:.7rem}
+.screen-tabs{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:15px}
+.screen-tabs button{min-height:40px;padding:5px 12px;border:1px solid #3b526c;border-radius:9px;color:#bed1e5;font-size:.84rem}
+.screen-tabs button[aria-pressed=true]{background:#b4e9f7;color:#10283b;border-color:#b4e9f7}
+.theme-screen{display:grid;place-items:center;padding:12px;border-radius:16px;background:radial-gradient(ellipse at 50% 25%,#26415688,transparent 75%),#07111f}
+.theme-screen .uezy-phone{display:block;width:min(100%,300px);height:auto;filter:drop-shadow(0 12px 14px #0008)}
+.design-reference{display:block;width:100%;height:auto;border-radius:10px}
+.pack-assets{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.pack-assets img{width:40px;height:40px}
+.pack-details{color:#b2c1d3;font-size:.84rem;line-height:1.8;margin-top:12px}
+.pack-details summary{cursor:pointer;min-height:40px;padding-block:8px}
+.pack-details p{padding:4px 0 12px}
+.preview-actions{position:sticky;bottom:0;padding-block:12px;background:#0b192ef5;z-index:5}
 .search-box{display:flex;gap:12px;align-items:center;padding:3px 12px 3px 6px;border:1px solid #4a6685;background:#0e2139;border-radius:12px;margin:0 0 18px}
 .search-box input{width:100%;min-width:0;background:none;border:0;outline:0;color:var(--ink);height:43px}
 .search-box input:focus-visible{outline:0}
