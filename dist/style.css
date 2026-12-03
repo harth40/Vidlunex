@@ -22,7 +22,11 @@ button:disabled{cursor:default}
 .topbar{border-bottom:1px solid var(--line)}
 .top-inner,.page{width:min(100% - 2rem,75rem);margin-inline:auto}
 .top-inner{min-height:55px;display:flex;align-items:center;justify-content:space-between}
-.site-name{font:500 clamp(1.22rem,2vw,1.53rem)/1.1 system-ui,sans-serif;letter-spacing:-.045em;padding:9px 0}
+.site-name{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;font-family:system-ui,sans-serif;border-radius:8px}
+.brand-mark{display:block;width:36px;height:36px;flex:none}
+.brand-wordmark{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.brand-name{font-size:19px;font-weight:750;line-height:1;letter-spacing:.08em;color:#f1fbff}
+.brand-subtitle{font-size:10px;font-weight:500;line-height:1;letter-spacing:.17em;color:#a7c8dc}
 .top-actions{display:flex;gap:2px;align-items:center}
 .page{padding-bottom:max(3rem,env(safe-area-inset-bottom));outline:0}
 .intro{padding:22px 0 17px}

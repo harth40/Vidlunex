@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+  <title>UEZY Browser</title>
+  <defs>
+    <linearGradient id="base" x1="9" y1="5" x2="55" y2="61" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#163B55"/><stop offset="1" stop-color="#071526"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="7" y1="3" x2="58" y2="63" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7199AF"/><stop offset=".52" stop-color="#2B526B"/><stop offset="1" stop-color="#17334C"/>
+    </linearGradient>
+    <linearGradient id="letter" x1="22" y1="16" x2="44" y2="53" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E2FCFF"/><stop offset=".48" stop-color="#ACEBFA"/><stop offset="1" stop-color="#5AB6DC"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="18" fill="url(#base)" stroke="url(#edge)" stroke-width="1.5"/>
+  <path d="M17 17h9v19.5c0 5.1 2 7.8 6 7.8s6-2.7 6-7.8V21l9-4.5V37c0 10.1-5.5 16-15 16s-15-5.9-15-16V17Z" fill="#030D1C" opacity=".45" transform="translate(0 2)"/>
+  <path d="M17 16h9v19.5c0 5.1 2 7.8 6 7.8s6-2.7 6-7.8V20l9-4.5V36c0 10.1-5.5 16-15 16s-15-5.9-15-16V16Z" fill="url(#letter)"/>
+  <path d="M18 17h7M39 20.7l7-3.5" stroke="#F1FEFF" stroke-linecap="round" opacity=".6"/>
+</svg>

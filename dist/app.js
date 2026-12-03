@@ -179,7 +179,7 @@ function render() {
   const filtered = !!query || state.group !== "all" || state.tone !== "all" || state.sort !== "curated";
   $("#page-title").textContent = state.savedOnly ? "المحفوظات" : "خلفيات وثيمات";
   $("#query").placeholder = state.category === "theme" ? "ابحث في الثيمات" : "ابحث في الخلفيات";
-  document.title = $("#page-title").textContent + " · Vidlunex";
+  document.title = $("#page-title").textContent + " · UEZY Browser";
   $("#open-saved").setAttribute("aria-pressed",String(state.savedOnly));
   $("#open-saved").setAttribute("aria-label",state.savedOnly ? "العودة إلى كل المظاهر" : "المحفوظات");
   for (const btn of document.querySelectorAll("[data-category]")) btn.setAttribute("aria-pressed",String(btn.dataset.category === state.category));
