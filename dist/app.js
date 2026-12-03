@@ -2,10 +2,11 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const svgNS = "http://www.w3.org/2000/svg";
 const itemById = new Map(appearances.map(item => [item.id, item]));
-const polar = itemById.get("polar");
-const state = {category:"all",tone:"all",sort:"curated",query:"",savedOnly:false};
+const initialCategory = location.hash === "#themes" || (!location.hash && /^\/themes\/?$/.test(location.pathname)) ? "theme" : "wallpaper";
+const state = {category:initialCategory,group:"all",tone:"all",sort:"curated",query:"",savedOnly:false};
 const key = "vidlunex.bookmarks.v1";
-const desktop = matchMedia("(min-width:925px)");
+const wide = matchMedia("(min-width:1050px)");
+const tablet = matchMedia("(min-width:700px)");
 const collation = new Intl.Collator("ar");
 let chosen = null;
 let previewOpener = null;
@@ -36,14 +37,18 @@ function swatch(color) {
   chip.style.setProperty("--sw",color);
   return chip;
 }
-function paletteSample(colors) {
-  const box = element("span","palette-sample");
-  const swatches = element("span","swatches");
-  swatches.append(...colors.slice(1).map(swatch));
-  const buttons = element("span","button-pair");
-  buttons.append(element("i"),element("i"));
-  box.append(swatches,buttons);
-  return box;
+function picture(item, fullSize = false) {
+  const img = element("img", fullSize ? "wall-original" : "tile-image");
+  img.decoding = "async";
+  img.alt = fullSize ? item.alt : "";
+  img.src = "/media/" + item.art + (fullSize ? ".jpg" : ".webp");
+  return img;
+}
+function themeColors(node, item) {
+  const [base,pane,edge,ink] = item.colors;
+  for (const [name,value] of Object.entries({base,pane,edge,ink})) node.style.setProperty("--theme-" + name,value);
+  node.style.setProperty("--pack-radius",item.radius + "px");
+  node.style.setProperty("--pack-stroke",String(item.stroke));
 }
 function browserChrome() {
   const chrome = element("div","cmp-chrome");
@@ -62,12 +67,14 @@ function browserChrome() {
 }
 function comparison(item) {
   const frame = element("div","compare-window");
-  frame.dataset.theme = item.sample;
+  themeColors(frame,item);
   const before = element("div","cmp-layer cmp-before");
   const after = element("div","cmp-layer cmp-after");
   const sample = browserChrome();
   before.append(sample);
-  after.append(sample.cloneNode(true));
+  const artwork = picture(item);
+  artwork.className = "compare-art";
+  after.append(artwork,sample.cloneNode(true));
   const [base,pane,edge,ink] = item.colors;
   after.style.setProperty("--scene1",pane);
   after.style.setProperty("--scene2",base);
@@ -112,38 +119,44 @@ function comparison(item) {
     if (range.hasPointerCapture(ev.pointerId)) trackPointer(ev);
   });
   [before,after,beforeLabel,afterLabel,divider].forEach(node => node.setAttribute("aria-hidden","true"));
-  setSplit(50);
+  setSplit(28);
   frame.append(before,after,beforeLabel,afterLabel,divider,range);
   return frame;
 }
-function tile(item) {
-  const button = element("button","tile tile-" + item.sample);
+function tile(item, position) {
+  const isTheme = item.kind === "theme";
+  const button = element("button", isTheme ? "tile theme-tile" : "tile wallpaper-tile");
   button.type = "button";
   button.dataset.item = item.id;
-  button.setAttribute("aria-label","معاينة " + item.name);
-  const sample = element("span","specimen");
-  sample.setAttribute("aria-hidden","true");
-  if (item.sample === "glyph") sample.append(element("span","glyph","ع"));
-  else if (item.sample === "paper") sample.append(element("span","paper-word","أبجد"));
-  else if (item.sample === "outline") {
-    const row = element("span","icon-row");
-    row.append(...["back","refresh","mark","home"].map(icon));
-    sample.append(row);
-  } else if (item.sample === "rounded") {
-    const row = element("span","soft-icons");
-    for (const name of ["tabs","mark","home"]) {
-      const outline = element("i");
-      outline.append(icon(name));
-      row.append(outline);
-    }
-    sample.append(row);
-  } else sample.append(paletteSample(item.colors));
-  button.append(sample,element("span","tile-name",item.name));
+  button.setAttribute("aria-label",(isTheme ? "معاينة ثيم " : "فتح خلفية ") + item.name);
+  button.style.aspectRatio = "1 / " + item.weight;
+  const img = picture(item);
+  img.loading = position < 4 ? "eager" : "lazy";
+  button.append(img);
+  if (isTheme) {
+    const bar = element("span","mini-toolbar");
+    themeColors(bar,item);
+    bar.setAttribute("aria-hidden","true");
+    const field = element("span","mini-field");
+    field.append(icon("search"),element("i"));
+    const tools = element("span","mini-tools");
+    tools.append(...["home","tabs","mark"].map(icon));
+    bar.append(field,tools);
+    button.append(bar);
+  }
+  const caption = element("span","card-caption");
+  caption.append(element("span","tile-name",item.name));
+  if (isTheme) {
+    const chips = element("span","card-palette");
+    chips.setAttribute("aria-hidden","true");
+    chips.append(...item.colors.map(swatch));
+    caption.append(chips);
+  } else caption.append(element("span","card-group",item.group));
+  button.append(caption);
   if (saved.has(item.id)) {
     const badge = element("span","tile-saved");
     badge.append(icon("mark"));
     button.append(badge);
-    button.setAttribute("aria-label","معاينة " + item.name + "، محفوظ");
   }
   return button;
 }
@@ -152,50 +165,50 @@ function normalize(value) {
     .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").trim();
 }
 function resetFilters() {
-  Object.assign(state,{category:"all",tone:"all",sort:"curated",query:""});
+  Object.assign(state,{group:"all",tone:"all",sort:"curated",query:""});
   $("#query").value = "";
 }
 function render() {
   const query = normalize(state.query);
-  const filtered = !!query || state.category !== "all" || state.tone !== "all" || state.sort !== "curated";
-  const featured = !filtered && !state.savedOnly;
-  $("#featured").hidden = !featured;
-  $("#stage").classList.toggle("full",!featured);
-  $("#page-title").textContent = state.savedOnly ? "المحفوظات" : "استكشف المظاهر";
+  const filtered = !!query || state.group !== "all" || state.tone !== "all" || state.sort !== "curated";
+  $("#page-title").textContent = state.savedOnly ? "المحفوظات" : "خلفيات وثيمات";
+  $("#query").placeholder = state.category === "theme" ? "ابحث في الثيمات" : "ابحث في الخلفيات";
   document.title = $("#page-title").textContent + " · Vidlunex";
   $("#open-saved").setAttribute("aria-pressed",String(state.savedOnly));
   $("#open-saved").setAttribute("aria-label",state.savedOnly ? "العودة إلى كل المظاهر" : "المحفوظات");
   for (const btn of document.querySelectorAll("[data-category]")) btn.setAttribute("aria-pressed",String(btn.dataset.category === state.category));
-  $("#filters").classList.toggle("is-active",state.tone !== "all" || state.sort !== "curated");
+  $("#filters").classList.toggle("is-active",state.group !== "all" || state.tone !== "all" || state.sort !== "curated");
   const terms = query.split(/\s+/).filter(Boolean);
   const items = appearances.filter(item => {
-    const source = normalize([item.name,item.words,item.kind === "icons" ? "أيقونات" : "ثيمات",item.description].join(" "));
-    return (!featured || item.id !== "polar") && (!state.savedOnly || saved.has(item.id)) &&
-      (state.category === "all" || state.category === item.kind) && (state.tone === "all" || item.tone === state.tone) &&
+    const source = normalize([item.name,item.words,item.group,item.art,item.id].join(" "));
+    return item.kind === state.category && (!state.savedOnly || saved.has(item.id)) &&
+      (state.group === "all" || state.group === item.group) && (state.tone === "all" || state.tone === item.tone) &&
       terms.every(term => source.includes(term));
   });
   if (state.sort === "name") items.sort((a,b) => collation.compare(a.name,b.name));
-  const laneCount = !featured && desktop.matches ? 3 : 2;
+  const laneCount = wide.matches ? 4 : tablet.matches ? 3 : 2;
   const rows = Array.from({length:laneCount},() => element("div","lane"));
   const heights = Array(laneCount).fill(0);
-  for (const item of items) {
+  for (const [position,item] of items.entries()) {
     const col = heights.indexOf(Math.min(...heights));
-    rows[col].append(tile(item));
+    rows[col].append(tile(item,position));
     heights[col] += item.weight + .06;
   }
   $("#grid").replaceChildren(...rows);
   $("#grid").hidden = !items.length;
   $("#empty").hidden = items.length > 0;
-  const noSaves = state.savedOnly && !saved.size;
-  $("#empty-title").textContent = noSaves ? "محفوظاتك فارغة" : "ماكو نتائج";
-  $("#empty-copy").textContent = noSaves ? "افتح معاينة أي مظهر واضغط حفظ حتى تلگاه هنا." : "جرّب كلمة ثانية أو امسح التصفية.";
-  $("#empty-reset").textContent = noSaves ? "استكشف المظاهر" : "مسح التصفية";
+  const noSaves = state.savedOnly && !items.length && !filtered;
+  const sectionName = state.category === "theme" ? "ثيمات" : "خلفيات";
+  $("#empty-title").textContent = noSaves ? "ما عندك " + sectionName + " محفوظة" : "ماكو نتائج";
+  $("#empty-copy").textContent = noSaves ? "افتح المعاينة واضغط حفظ حتى تلقاها هنا." : "جرّب كلمة ثانية أو امسح التصفية.";
+  $("#empty-reset").textContent = noSaves ? "تصفّح المعرض" : "مسح التصفية";
   $("#empty-icon").setAttribute("href",noSaves ? "#i-mark" : "#i-search");
   $("#selection").hidden = !filtered;
   const toneLabel = {dark:"داكن",light:"فاتح",all:""}[state.tone];
   const count = new Intl.NumberFormat("ar").format(items.length);
-  $("#selection-label").textContent = [count + " نتائج",toneLabel,state.sort === "name" ? "أبجدي" : ""].filter(Boolean).join(" · ");
-  $("#status").textContent = items.length || featured ? "المظاهر المعروضة " + (items.length + Number(featured)) : $("#empty-title").textContent;
+  const countLabel = items.length === 1 ? "نتيجة واحدة" : items.length === 2 ? "نتيجتان" : count + " نتائج";
+  $("#selection-label").textContent = [countLabel,state.group === "all" ? "" : state.group,toneLabel,state.sort === "name" ? "أبجدي" : ""].filter(Boolean).join(" · ");
+  $("#status").textContent = items.length ? sectionName + "، " + countLabel : $("#empty-title").textContent;
 }
 function setSearch(open) {
   $("#search-box").hidden = !open;
@@ -217,22 +230,41 @@ function updateSaveButton() {
   const isSaved = saved.has(chosen.id);
   const btn = $("#toggle-save");
   btn.setAttribute("aria-pressed",String(isSaved));
-  btn.replaceChildren(icon(isSaved ? "check" : "mark"),document.createTextNode(isSaved ? "إزالة من المحفوظات" : "حفظ المظهر"));
+  btn.replaceChildren(icon(isSaved ? "check" : "mark"),document.createTextNode(isSaved ? "إزالة من المحفوظات" : "حفظ"));
 }
 function openPreview(item,opener) {
   chosen = item;
   previewOpener = opener;
-  $("#preview-kind").textContent = item.kind === "icons" ? "معاينة الأيقونات" : "معاينة الثيم";
+  const isTheme = item.kind === "theme";
+  $("#preview-kind").textContent = isTheme ? "ثيم · UEZY Browser" : "خلفية · " + item.group;
   $("#preview-title").textContent = item.name;
-  const colors = element("div","detail-colors");
-  colors.setAttribute("aria-hidden","true");
-  colors.append(...item.colors.map(swatch));
-  $("#preview-content").replaceChildren(comparison(item),element("p","detail-copy",item.description),colors);
+  const content = $("#preview-content");
+  const download = $("#download");
+  if (isTheme) {
+    const colors = element("div","detail-colors");
+    colors.setAttribute("aria-hidden","true");
+    colors.append(...item.colors.map(swatch));
+    content.replaceChildren(comparison(item),element("p","detail-copy",item.themeCopy),colors,element("p","file-info","ZIP · الخلفية وألوان الواجهة وإعداداتها"));
+    download.href = "/download/themes/" + item.id + ".zip";
+    download.download = "Vidlunex-" + item.id + ".zip";
+    $("#download-label").textContent = "تنزيل حزمة الثيم";
+  } else {
+    const image = picture(item,true);
+    const dimensions = element("p","file-info","JPG");
+    dimensions.dir = "ltr";
+    function showSize() {
+      if (image.naturalWidth) dimensions.textContent = image.naturalWidth + " × " + image.naturalHeight + " · JPG";
+    }
+    image.addEventListener("load",showSize,{once:true});
+    content.replaceChildren(image,dimensions);
+    showSize();
+    download.href = "/download/wallpapers/" + item.art + ".jpg";
+    download.download = "Vidlunex-" + item.art + ".jpg";
+    $("#download-label").textContent = "تنزيل الخلفية";
+  }
   updateSaveButton();
   openSheet($("#preview-dialog"));
 }
-$("#feature-comparison").append(comparison(polar));
-$("#feature-preview").addEventListener("click",ev => openPreview(polar,ev.currentTarget));
 $("#grid").addEventListener("click",ev => {
   const button = ev.target.closest("[data-item]");
   if (button) openPreview(itemById.get(button.dataset.item),button);
@@ -242,14 +274,25 @@ $("#close-search").addEventListener("click",() => setSearch(false));
 $("#query").addEventListener("input",ev => { state.query = ev.target.value; render(); });
 $("#query").addEventListener("keydown",ev => {if (ev.key === "Escape") setSearch(false);});
 $("#search-box").addEventListener("submit",ev => {ev.preventDefault(); render(); $("#query").blur();});
-$("#open-saved").addEventListener("click",() => {state.savedOnly = !state.savedOnly; resetFilters(); render();});
+$("#open-saved").addEventListener("click",() => {
+  state.savedOnly = !state.savedOnly;
+  if (state.savedOnly && saved.size && !appearances.some(item => saved.has(item.id) && item.kind === state.category)) {
+    state.category = state.category === "theme" ? "wallpaper" : "theme";
+  }
+  resetFilters();
+  render();
+});
 $(".categories").addEventListener("click",ev => {
   const button = ev.target.closest("[data-category]");
-  if (button) {state.category = button.dataset.category; render();}
+  if (button) {
+    state.category = button.dataset.category;
+    if (!state.savedOnly) history.replaceState(null,"",state.category === "theme" ? "#themes" : "#wallpapers");
+    render();
+  }
 });
 $("#reset-selection").addEventListener("click",() => {resetFilters(); render();});
 $("#empty-reset").addEventListener("click",() => {
-  if (state.savedOnly && !saved.size) state.savedOnly = false;
+  if (state.savedOnly && !state.query && state.group === "all" && state.tone === "all" && state.sort === "curated") state.savedOnly = false;
   resetFilters(); render();
 });
 $("#toggle-save").addEventListener("click",() => {
@@ -260,16 +303,19 @@ $("#toggle-save").addEventListener("click",() => {
 });
 $("#filters").addEventListener("click",() => {
   const form = $("#filter-form");
+  form.elements.group.value = state.group;
   form.elements.tone.value = state.tone;
   form.elements.sort.value = state.sort;
   openSheet($("#filter-dialog"));
 });
 $("#clear-filter").addEventListener("click",() => {
   const form = $("#filter-form");
+  form.elements.group.value = "all";
   form.elements.tone.value = "all"; form.elements.sort.value = "curated";
 });
 $("#filter-form").addEventListener("submit",ev => {
   ev.preventDefault();
+  state.group = ev.currentTarget.elements.group.value;
   state.tone = ev.currentTarget.elements.tone.value;
   state.sort = ev.currentTarget.elements.sort.value;
   $("#filter-dialog").close();
@@ -289,7 +335,8 @@ for (const dialog of document.querySelectorAll("dialog")) {
     }
   });
 }
-desktop.addEventListener("change",render);
+wide.addEventListener("change",render);
+tablet.addEventListener("change",render);
 window.addEventListener("storage",ev => {
   if (ev.key === key || ev.key === null) {saved = readSaved(); render(); updateSaveButton();}
 });

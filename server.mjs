@@ -1,4 +1,5 @@
 import {createServer} from 'node:http';
+import editions from './dist/catalog.js';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {brotliCompressSync,gzipSync} from 'node:zlib';
@@ -12,12 +13,20 @@ const files = {
   'fonts/kufi-bold.woff':'font/woff',
   'fonts/OFL.txt':'text/plain; charset=utf-8'
 };
+const downloads = new Map();
+for (const {art,id} of editions) {
+  files['media/'+art+'.jpg'] = 'image/jpeg';
+  files['media/'+art+'.webp'] = 'image/webp';
+  files['packs/'+id+'.zip'] = 'application/zip';
+  downloads.set('/download/wallpapers/'+art+'.jpg',{path:'/media/'+art+'.jpg',filename:'Vidlunex-'+art+'.jpg'});
+  downloads.set('/download/themes/'+id+'.zip',{path:'/packs/'+id+'.zip',filename:'Vidlunex-'+id+'.zip'});
+}
 const assets = new Map();
 for (const [name,type] of Object.entries(files)) {
   const bytes = await readFile(new URL('./dist/'+name,import.meta.url));
   const etag = 'W/"'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'"';
   const asset = {type,bytes,etag};
-  if (!type.startsWith('font/')) {
+  if (type.startsWith('text/')) {
     asset.br = brotliCompressSync(bytes);
     asset.gzip = gzipSync(bytes);
   }
@@ -55,12 +64,14 @@ const server = createServer({maxHeaderSize:8192},(req,res) => {
   if (target==='/healthz') return simple(res,200,'ok',{},head);
   const path = target==='/' || target==='/themes' || target==='/themes/' ? '/index.html' :
     target.startsWith('/themes/') ? target.slice(7) : target;
-  const asset = assets.get(path);
+  const download = downloads.get(path);
+  const asset = assets.get(download?.path || path);
   if (!asset) return simple(res,404,'Not found',{},head);
   const accepts=String(req.headers['accept-encoding'] || '');
   const encoding = asset.br && usesEncoding(accepts,'br') ? 'br' : asset.gzip && usesEncoding(accepts,'gzip') ? 'gzip' : null;
   const bytes = encoding ? asset[encoding] : asset.bytes;
   const headers={...security,'Content-Type':asset.type,'Cache-Control':'public, max-age=0, must-revalidate',ETag:asset.etag,Vary:'Accept-Encoding'};
+  if (download) headers['Content-Disposition']='attachment; filename="'+download.filename+'"';
   if (req.headers['if-none-match']===asset.etag) {
     res.writeHead(304,headers);return res.end();
   }
